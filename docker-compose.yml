@@ -1,0 +1,115 @@
+version: "3.8"
+
+services:
+  # CỔNG 8080: WAF Proxy
+  waf:
+    build: .
+    container_name: custom_waf
+    ports:
+      - "8080:80"
+    volumes:
+      - ./:/var/www/html/
+      - ./config/waf.conf:/etc/apache2/conf-enabled/prepend.conf
+    networks:
+      - sqli_net
+    depends_on:
+      - db
+    environment:
+      - WAF_ENABLED=true
+      - VALIDATION_ENABLED=false
+    command: apache2-foreground
+
+  # CỔNG 8081: App gốc KHÔNG phòng thủ
+  app:
+    build: .
+    container_name: app_vulnerable
+    ports:
+      - "8081:80"
+    volumes:
+      - ./:/var/www/html/
+    networks:
+      - sqli_net
+    depends_on:
+      - db
+    environment:
+      - WAF_ENABLED=false
+      - VALIDATION_ENABLED=false
+
+  # CỔNG 8082: Input Validation
+  app_validation:
+    build: .
+    container_name: app_with_validation
+    ports:
+      - "8082:80"
+    volumes:
+      - ./:/var/www/html/
+      - ./config/validator.conf:/etc/apache2/conf-enabled/prepend.conf
+    networks:
+      - sqli_net
+    depends_on:
+      - db
+    environment:
+      - WAF_ENABLED=false
+      - VALIDATION_ENABLED=true
+    command: apache2-foreground
+
+  # CỔNG 8083: Prepared Statements ← THÊM Y CHANG 8081
+  app_prepared:
+    build: .
+    container_name: app_prepared
+    ports:
+      - "8083:80"
+    volumes:
+      - ./:/var/www/html/ # ← cùng mount toàn bộ
+    networks:
+      - sqli_net
+    depends_on:
+      - db
+    environment:
+      - WAF_ENABLED=false
+      - VALIDATION_ENABLED=false # ← không WAF, không validator
+
+  app_full:
+    build: .
+    container_name: app_full_defense
+    ports:
+      - "8084:80"
+    volumes:
+      - ./prepared:/var/www/html/prepared        # ← code prepared
+      - ./:/var/www/html/                        # ← vẫn cần code gốc (auth, config...)
+      - ./config/waf.conf:/etc/apache2/conf-enabled/waf.conf
+      - ./config/validator.conf:/etc/apache2/conf-enabled/validator.conf
+    networks:
+      - sqli_net
+    depends_on:
+      - db
+    environment:
+      - WAF_ENABLED=true
+      - VALIDATION_ENABLED=true
+    command: apache2-foreground
+
+  db:
+    image: mysql:8.0
+    container_name: db
+    expose:
+      - "3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: root_pass
+      MYSQL_DATABASE: sqli_db
+    command: >
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_general_ci
+      --character-set-client-handshake=FALSE
+      --init-connect='SET NAMES utf8mb4'
+    networks:
+      - sqli_net
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/schema.sql
+
+networks:
+  sqli_net:
+    driver: bridge
+
+volumes:
+  db_data:
