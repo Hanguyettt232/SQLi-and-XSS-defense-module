@@ -1,0 +1,1 @@
+Xây dựng 1 website đơn giản với các chức năng đăng nhập, đăng kí, tìm kiếm,bình luận.Sử dụng docker để gói folder tạo các đường link giúp nghiên cứu các tấn công SQLi và XSS lên trang web, xây dựng phương pháp phòng thủ trên các cổng do docker tạo ra để thử nghiệm hiệu quả từng phương pháp, từ đó đánh giá hiệu quả khi áp dụng phòng thủ chiều sâu
