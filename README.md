@@ -1,1 +1,1 @@
-.
+Dự án tập trung vào việc nghiên cứu và xây dựng hệ thống phòng thủ XSS và SQli khỏi webserver.Dự án sửa dụng docker để cấu hình các cổng, giúp nghiên cứu các tấn công lên cổng và xác định hiệu quả của từng phương pháp phòng thủ riêng biệt.Từ đó đánh giá về kết quả phòng thủ của từng phương pháp và hiệu quả phòng thủ tổng thể, giúp hiểu rõ hơn tác dụng của các phương pháp phòng thủ đối với các tấn công
